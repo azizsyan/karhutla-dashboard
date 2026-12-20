@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karhutla Indonesia 2024 — Kapan dan di mana api muncul</title>
+  <meta name="description" content="Dashboard interaktif titik panas kebakaran hutan dan lahan di Indonesia tahun 2024 dari satelit VIIRS NASA FIRMS. Tugas Besar Visualisasi Data, Kelompok KPK" />
+  <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="lib/maplibre-gl.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Navbar kaca melayang -->
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Navigasi utama">
+      <a class="brand" href="#ringkasan" aria-label="Karhutla 2024, ke atas">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Karhutla 2024</span>
+      </a>
+      <div class="nav-links" id="nav-links">
+        <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
+        <a href="#ringkasan" data-sec="ringkasan" class="active">Ringkasan</a>
+        <a href="#kapan" data-sec="kapan">Kapan</a>
+        <a href="#dimana" data-sec="dimana">Di mana</a>
+        <a href="#besar" data-sec="besar">Seberapa besar</a>
+        <a href="#data" data-sec="data">Tentang data</a>
+      </div>
+      <button class="scope" id="scope" type="button" title="Ubah filter">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+        <span id="scope-text">Jan–Des · Semua provinsi</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- RINGKASAN + PETA -->
+    <section class="hero" id="ringkasan">
+      <div class="hero-side">
+        <p class="kicker">Kebakaran hutan dan lahan · Indonesia 2024</p>
+        <h1 id="hero-title">Sepanjang 2024, satelit menangkap <span class="num">83.272</span> titik api di Indonesia</h1>
+        <p class="hero-lede" id="hero-lede">Memuat data</p>
+
+        <div class="share" id="share">
+          <div class="share-bar" aria-hidden="true">
+            <span class="share-fill" id="share-fill"></span>
+          </div>
+          <div class="share-legend">
+            <span><i class="sw ink"></i><span id="share-label">3 bulan terparah</span></span>
+            <span><i class="sw hatch"></i>bulan lainnya</span>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span class="stat-label" id="k-total-label">Total titik panas</span><span class="stat-value" id="k-total">–</span><span class="stat-sub" id="k-total-sub"></span></div>
+          <div class="stat"><span class="stat-label">Hari terparah</span><span class="stat-value"><i class="ember" aria-hidden="true"></i><span id="k-peak">–</span></span><span class="stat-sub" id="k-peak-sub"></span></div>
+          <div class="stat"><span class="stat-label">Bulan terparah</span><span class="stat-value" id="k-month">–</span><span class="stat-sub" id="k-month-sub"></span></div>
+          <div class="stat"><span class="stat-label" id="k-prov-label">Provinsi terbanyak</span><span class="stat-value name" id="k-prov">–</span><span class="stat-sub" id="k-prov-sub"></span></div>
+        </div>
+
+        <details class="filters" id="filters" open>
+          <summary>
+            <span>Saring data</span>
+            <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="filter-grid">
+            <label class="field">Dari bulan<select id="f-m0"></select></label>
+            <label class="field">Sampai bulan<select id="f-m1"></select></label>
+            <label class="field span2">Provinsi<select id="f-prov"><option value="-1">Semua provinsi</option></select></label>
+            <label class="field">Keyakinan satelit<select id="f-conf"><option value="all">Semua</option><option value="high">Hanya tinggi</option></select></label>
+            <label class="field">Waktu deteksi<select id="f-dn"><option value="all">Siang dan malam</option><option value="day">Siang</option><option value="night">Malam</option></select></label>
+          </div>
+          <button id="f-reset" class="btn ghost" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Kembalikan semua filter
+          </button>
+        </details>
+      </div>
+
+      <div class="map-card">
+        <div id="map" role="region" aria-label="Peta titik panas Indonesia 2024"></div>
+
+        <div class="glass map-modes" role="tablist" aria-label="Cara menampilkan peta">
+          <span class="seg-indicator" aria-hidden="true"></span>
+          <button data-view="points" class="active" type="button" role="tab">Titik</button>
+          <button data-view="heat" type="button" role="tab">Kepadatan</button>
+          <button data-view="choro" type="button" role="tab">Per provinsi</button>
+          <button data-view="3d" type="button" role="tab">3D</button>
+        </div>
+
+        <div class="glass legend" id="legend"></div>
+
+        <div class="glass player" id="player">
+          <button class="play" id="play" type="button" aria-label="Putar animasi">
+            <svg class="icon i-play" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+            <svg class="icon i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          </button>
+          <div class="player-mid">
+            <div class="player-top">
+              <span class="player-date" id="player-date">Putar untuk melihat api hari demi hari</span>
+              <span class="player-count" id="player-count"></span>
+            </div>
+            <input type="range" id="slider" min="0" max="365" value="365" step="1" aria-label="Pilih tanggal" />
+          </div>
+          <div class="speed" role="group" aria-label="Kecepatan">
+            <button data-speed="1" class="active" type="button">1×</button>
+            <button data-speed="2" type="button">2×</button>
+            <button data-speed="4" type="button">4×</button>
+          </div>
+          <button class="exit" id="exit" type="button" hidden>Selesai</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KAPAN -->
+    <section class="block" id="kapan">
+      <div class="block-head">
+        <span class="idx">01</span>
+        <div>
+          <h2>Kapan api paling banyak muncul?</h2>
+          <p class="answer" id="ans-kapan"></p>
+        </div>
+      </div>
+
+      <div class="grid-2-1">
+        <article class="card">
+          <div class="card-head"><div><h3>Titik panas per hari</h3><p class="hint">Batang abu = jumlah per hari. Garis oranye = rata-rata 7 hari supaya tren lebih jelas</p></div></div>
+          <div class="chart-box tall"><canvas id="c-daily"></canvas></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><div><h3>Per bulan</h3><p class="hint">Klik batang untuk melihat satu bulan saja</p></div></div>
+          <div class="chart-box tall"><canvas id="c-month"></canvas></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <div><h3>Kalender titik panas 2024</h3><p class="hint">Satu kotak = satu hari. Makin pekat warnanya, makin banyak titik panas hari itu</p></div>
+          <div class="cal-legend" id="cal-legend"></div>
+        </div>
+        <div class="calendar" id="calendar"></div>
+      </article>
+    </section>
+
+    <!-- DI MANA -->
+    <section class="block" id="dimana">
+      <div class="block-head">
+        <span class="idx">02</span>
+        <div>
+          <h2>Di mana api paling banyak?</h2>
+          <p class="answer" id="ans-dimana"></p>
+        </div>
+      </div>
+
+      <article class="card race-card">
+        <div class="card-head">
+          <div><h3>Balapan 10 provinsi teratas</h3><p class="hint">Jumlah titik panas yang terkumpul sejak awal periode. Tekan putar untuk melihat urutannya berubah, klik baris untuk memfilter</p></div>
+          <button class="btn dark" id="race-play" type="button">
+            <svg class="icon i-play" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+            <svg class="icon i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <span id="race-play-label">Putar balapan</span>
+          </button>
+        </div>
+        <div class="race-wrap">
+          <div class="race-stamp" id="race-stamp" aria-hidden="true">Des</div>
+          <div class="race" id="race" role="list"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- SEBERAPA BESAR -->
+    <section class="block" id="besar">
+      <div class="block-head">
+        <span class="idx">03</span>
+        <div>
+          <h2>Seberapa besar apinya?</h2>
+          <p class="answer" id="ans-besar"></p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <div class="card-head"><div><h3>Ukuran api</h3><p class="hint">Jumlah titik menurut kekuatan panasnya (FRP, megawatt)</p></div></div>
+          <div class="chart-box"><canvas id="c-frp"></canvas></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><div><h3>Masih menyala saat malam</h3><p class="hint">Persen titik yang tertangkap satelit pada malam hari, per bulan</p></div></div>
+          <div class="chart-box"><canvas id="c-dn"></canvas></div>
+        </article>
+        <article class="card explain">
+          <h3>Apa itu FRP?</h3>
+          <p><strong>Fire Radiative Power</strong> adalah kekuatan panas yang dipancarkan api, diukur satelit dalam megawatt (MW).</p>
+          <ul class="scale">
+            <li><span class="dot s1"></span><span>Di bawah 10 MW</span><span>api kecil</span></li>
+            <li><span class="dot s3"></span><span>10 sampai 50 MW</span><span>api sedang</span></li>
+            <li><span class="dot s5"></span><span>Di atas 50 MW</span><span>api besar</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- TENTANG DATA -->
+    <section class="block" id="data">
+      <div class="block-head">
+        <span class="idx">04</span>
+        <div>
+          <h2>Tentang data ini</h2>
+          <p class="answer">Supaya angka di halaman ini dibaca dengan benar</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <article class="card explain">
+          <h3>Apa itu titik panas?</h3>
+          <p>Titik di permukaan bumi yang jauh lebih panas dari sekitarnya, tertangkap sensor satelit. Satu titik mewakili area sekitar 375 × 375 meter. Satu kebakaran besar bisa terlihat sebagai puluhan titik, jadi <strong>titik panas bukan jumlah kejadian kebakaran</strong>.</p>
+        </article>
+        <article class="card explain">
+          <h3>Dari mana datanya?</h3>
+          <p>NASA FIRMS, sensor <strong>VIIRS</strong> di satelit Suomi NPP yang melintasi Indonesia dua kali sehari, siang dan dini hari. Data mentah 2024 berisi 104.186 deteksi.</p>
+          <a class="src" href="https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2024/viirs-snpp_2024_Indonesia.csv" target="_blank" rel="noopener">Unduh CSV asli</a>
+        </article>
+        <article class="card explain">
+          <h3>Apa yang tidak dihitung?</h3>
+          <p>Gunung api, sumber panas industri, titik di laut, dan deteksi dengan keyakinan rendah. Setelah dibersihkan tersisa <strong>83.272 titik api vegetasi</strong> di 34 provinsi (batas wilayah sebelum pemekaran Papua 2022). Jam ditulis dalam WIB.</p>
+        </article>
+      </div>
+
+      <article class="card team">
+        <div>
+          <h3>Kelompok KPK <span class="muted">· Kadang Pekerja Keras</span></h3>
+          <p class="hint">Tugas Besar Visualisasi Data</p>
+        </div>
+        <ul class="members">
+          <li><span>Arief Bagas Nugraha</span><span class="nim">103012300114</span></li>
+          <li><span>Aziz Syanjaya</span><span class="nim">103012300300</span></li>
+          <li><span>Brian Julio Arsibald</span><span class="nim">103012300388</span></li>
+          <li><span>Muhammad Zainul Alif</span><span class="nim">103012300481</span></li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Sumber data <a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener">NASA FIRMS</a> · VIIRS S-NPP 375 m · batas provinsi BAKOSURTANAL</span>
+    <span>Peta dasar © OpenStreetMap, © CARTO</span>
+  </footer>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+
+  <script src="lib/maplibre-gl.js"></script>
+  <script src="lib/chart.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
