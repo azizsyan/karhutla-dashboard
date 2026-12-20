@@ -140,7 +140,8 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
 
 .maplibregl-ctrl-top-right { top: 8px; right: 8px; }
 .maplibregl-ctrl-group { border-radius: 12px !important; box-shadow: var(--shadow-float) !important; border: 1px solid var(--line); }
-.maplibregl-ctrl-attrib { display: none; }
+.maplibregl-ctrl-bottom-right { bottom: 88px; right: 8px; }
+.maplibregl-ctrl-attrib { font-size: 11px; background: rgba(255, 255, 255, 0.8); border-radius: 12px; }
 .maplibregl-popup-content { border-radius: 16px; padding: 14px 16px; font-family: var(--sans); font-size: 13px; line-height: 20px; box-shadow: var(--shadow-float); border: 1px solid var(--line); }
 .maplibregl-popup-close-button { font-size: 18px; padding: 2px 8px; color: var(--muted); }
 .pop-title { font-weight: 600; margin-bottom: 6px; }
@@ -247,6 +248,7 @@ h3 { font-size: 17px; line-height: 24px; font-weight: 500; }
   .block { padding-top: 48px; }
   .block-head { gap: 12px; }
   .map-card { height: 560px; border-radius: 24px; }
+  .maplibregl-ctrl-bottom-right { bottom: 136px; }
   .map-modes { left: 8px; right: 8px; top: 8px; justify-content: space-between; }
   .map-modes button { padding: 0 10px; }
   .legend { top: 64px; left: 8px; right: auto; }

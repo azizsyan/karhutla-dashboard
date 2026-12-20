@@ -55,6 +55,7 @@ Gaya terang dan bercerita, terinspirasi dari referensi dashboard properti (kartu
   - Data mentah 104.186 baris, setelah dibersihkan tersisa 83.272 titik.
 - Provinsi ditentukan dengan spatial join (point-in-polygon) ke batas 34 provinsi BAKOSURTANAL
   (https://github.com/ans-4175/peta-indonesia-geojson).
+- Peta dasar: [OpenFreeMap](https://openfreemap.org) (gratis, tanpa API key), data © OpenStreetMap contributors.
 - `acq_time` dari UTC dikonversi ke WIB (+7 jam).
 
 Untuk mengolah ulang data (misalnya tahun lain):

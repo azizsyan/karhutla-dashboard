@@ -535,16 +535,10 @@
     for (let i = 0; i < N; i++) feats[i] = { type: 'Feature', geometry: { type: 'Point', coordinates: [D.lon[i], D.lat[i]] }, properties: { i, d: D.doy[i], p: D.prov[i], c: D.conf[i], n: D.dn[i], f: D.frp[i] } };
     map = new maplibregl.Map({
       container: 'map',
-      style: {
-        version: 8,
-        sources: { basemap: { type: 'raster', tileSize: 256, tiles: ['a', 'b', 'c', 'd'].map(s => `https://${s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png`) } },
-        layers: [
-          { id: 'bg', type: 'background', paint: { 'background-color': '#dfe3e6' } },
-          { id: 'basemap', type: 'raster', source: 'basemap' }
-        ]
-      },
+      // Peta dasar OpenFreeMap: gratis, tanpa API key, tanpa registrasi
+      style: 'https://tiles.openfreemap.org/styles/positron',
       bounds: INDO, fitBoundsOptions: { padding: mapPad() },
-      maxBounds: [[78, -25], [158, 20]], attributionControl: false, dragRotate: true
+      maxBounds: [[78, -25], [158, 20]], attributionControl: { compact: true }, dragRotate: true
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     let userMoved = false;
@@ -557,13 +551,15 @@
       map.addSource('prov', { type: 'geojson', data: GEO });
       map.addSource('pts', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
       map.addSource('grid', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'prov-land', type: 'fill', source: 'prov', paint: { 'fill-color': '#fbfaf8', 'fill-opacity': 0.6 } });
+      // Lapisan provinsi diletakkan di bawah label nama tempat dari peta dasar
+      const firstLabel = (map.getStyle().layers.find(l => l.type === 'symbol') || {}).id;
+      map.addLayer({ id: 'prov-land', type: 'fill', source: 'prov', paint: { 'fill-color': '#fbfaf8', 'fill-opacity': 0.35 } }, firstLabel);
       map.addLayer({ id: 'prov-fill', type: 'fill', source: 'prov', paint: {
         'fill-color': ['interpolate', ['linear'], ['coalesce', ['feature-state', 'v'], 0], 0, '#f6f3ee', 0.02, '#fbe0c9', 0.15, '#f7bd91', 0.4, '#f0925a', 0.7, '#de6327', 1, '#b8410f'],
-        'fill-opacity': 0 } });
+        'fill-opacity': 0 } }, firstLabel);
       map.addLayer({ id: 'prov-line', type: 'line', source: 'prov', paint: {
         'line-color': ['case', ['boolean', ['feature-state', 'sel'], false], C.ink, 'rgba(26,26,26,0.2)'],
-        'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2, 0.6] } });
+        'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2, 0.6] } }, firstLabel);
       map.addLayer({ id: 'heat', type: 'heatmap', source: 'pts', layout: { visibility: 'none' }, paint: {
         'heatmap-weight': ['interpolate', ['linear'], ['get', 'f'], 0, 0.045, 50, 0.2],
         'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 3, 0.45, 6, 0.9, 9, 1.8],
