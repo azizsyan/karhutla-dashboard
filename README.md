@@ -1,62 +1,68 @@
-# Dashboard Karhutla Indonesia 2024
+# Karhutla Indonesia 2024
 
-Dashboard interaktif titik panas kebakaran hutan dan lahan (Karhutla) di Indonesia tahun 2024.
-Dibuat dengan HTML + CSS + JavaScript (Chart.js untuk grafik, MapLibre GL untuk peta), tanpa proses build.
+> Dashboard interaktif yang memvisualisasikan 83.272 titik panas kebakaran hutan dan lahan (karhutla) di Indonesia sepanjang 2024, dengan data satelit VIIRS dari NASA FIRMS.
 
-## Isi halaman
-Halaman disusun sebagai cerita dengan bahasa sehari-hari supaya mudah dibaca orang awam:
-1. **Ringkasan**: judul berisi jawaban utama, 4 angka kunci, filter, dan peta besar.
-2. **Kapan**: grafik harian dengan rata-rata 7 hari, grafik per bulan, dan kalender titik panas (calendar heatmap).
-3. **Di mana**: balapan 10 provinsi teratas (bar chart race).
-4. **Seberapa besar**: sebaran kekuatan api (FRP), porsi deteksi malam, dan penjelasan FRP.
-5. **Tentang data**: arti titik panas, sumber data, data yang dibuang, dan anggota kelompok.
+🌐 Demo: https://karhutla-kpk.vercel.app
 
-## Interaksi dan animasi
-- **Satu pengatur waktu untuk semua tampilan.** Tombol putar di peta (atau "Putar balapan") menjalankan tanggal dari hari ke hari. Peta, angka kunci, grafik harian, grafik bulanan, kalender, dan balapan provinsi ikut bergerak bersamaan.
-- **Slider tanggal** untuk lompat ke hari tertentu, dan **kecepatan 1×, 2×, 4×**.
-- **Peta 4 mode**: titik (warna = kekuatan api), kepadatan (heatmap), per provinsi (choropleth), dan 3D (tinggi kolom = jumlah titik per kotak ±28 km).
-- **Klik untuk memfilter**: provinsi di peta, baris balapan, batang bulan, atau kotak kalender. Klik titik api untuk melihat detailnya.
-- **Filter**: rentang bulan, provinsi, keyakinan satelit, siang/malam.
-- **Navbar kaca** dengan indikator yang meluncur mengikuti bagian yang sedang dibaca.
+## Isi Dashboard
+- Chart 1: **Titik panas per hari** (bar + line) — jumlah titik panas tiap hari sepanjang 2024, ditambah garis rata-rata 7 hari (moving average) supaya tren lebih jelas
+- Chart 2: **Per bulan** (bar) — total titik panas tiap bulan; bulan terparah diberi warna aksen
+- Chart 3: **Per pulau besar** (doughnut) — porsi titik panas di Sumatera, Jawa, Kalimantan, Sulawesi, Bali & Nusa Tenggara, serta Maluku & Papua
+- Chart 4: **Ukuran api** (bar) — jumlah titik menurut kekuatan panasnya (FRP, megawatt)
+- Chart 5: **Masih menyala saat malam** (bar) — persen titik yang tertangkap satelit pada malam hari, per bulan
+- Visual pendukung (di luar Chart.js): peta sebaran titik panas dengan 4 mode (titik, kepadatan/heatmap, per provinsi/choropleth, kolom 3D), kalender titik panas (calendar heatmap), dan balapan 10 provinsi teratas (bar chart race)
+- Fitur interaktif: tooltip di semua chart, filter dropdown (rentang bulan, provinsi, keyakinan satelit, siang/malam), klik legend untuk menyembunyikan/menampilkan data, klik batang/kotak kalender/provinsi di peta untuk memfilter, popup detail saat titik api diklik, slider tanggal
+- Animasi: animasi entrance Chart.js, count-up angka KPI dari 0, CSS fade-in dengan `@keyframes`, animasi waktu tersinkron (peta, KPI, chart, kalender dan balapan provinsi bergerak hari demi hari, kecepatan 1×/2×/4×), bar chart race provinsi
 
-## Materi kuliah yang dipakai
-| Materi | Dipakai sebagai |
-|---|---|
-| Minggu 5, Visualisasi 3D | Peta kolom 3D |
-| Minggu 6, Time Series | Grafik harian, moving average 7 hari, calendar heatmap |
-| Minggu 10, Geospasial | Peta titik, heatmap kepadatan, choropleth, animasi spatio-temporal |
-| Minggu 12, Interaktif | Filter, klik untuk memfilter, tooltip, popup |
-| Minggu 13, Animasi | Animasi tersinkron, bar chart race |
-| Minggu 14, Web | HTML + Chart.js, deploy ke Vercel |
+## Sumber Data
+- Nama dataset: NASA FIRMS — VIIRS S-NPP 375 m Active Fire, Indonesia 2024 (104.186 deteksi mentah, 83.272 titik setelah dibersihkan)
+- URL sumber: https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2024/viirs-snpp_2024_Indonesia.csv
+- Batas provinsi: 34 provinsi BAKOSURTANAL — https://github.com/ans-4175/peta-indonesia-geojson
+- Peta dasar: OpenFreeMap (https://openfreemap.org), data © OpenStreetMap contributors
 
-## Struktur folder
+## Cara Jalankan di Lokal
+# Jalur A (static):
+Buka `index.html` langsung di browser (atau pakai Live Server di VS Code). Data sudah disimpan sebagai file JavaScript di folder `data/`, jadi tidak perlu server.
+
+# Jalur B (server):
+Tidak wajib. Kalau ingin lewat server lokal, cukup pakai Python:
 ```
-karhutla-dashboard/
-├── index.html          halaman utama
-├── style.css           tampilan
-├── app.js              logika filter, grafik, peta, kalender, balapan, animasi
-├── lib/                Chart.js & MapLibre GL (disimpan lokal)
-├── fonts/              Geist dan Geist Mono
-├── data/
-│   ├── hotspots.js     83.272 titik panas yang sudah dibersihkan
-│   └── provinsi.js     batas 34 provinsi (disederhanakan)
-└── scripts/prep_data.py skrip Python untuk mengolah CSV mentah
+python -m http.server 8000
+# Buka http://localhost:8000
 ```
 
-## Desain
-Gaya terang dan bercerita, terinspirasi dari referensi dashboard properti (kartu putih membulat, navigasi pill hitam), navbar kaca, dan sidebar dengan indikator meluncur. Prinsip dari skill [unslop](https://github.com/heydamir/unslop) oleh Damir Sokolovsky (CC BY 4.0) tetap dipakai: satu warna aksen oranye bara hanya untuk hal terpenting, font Geist dan Geist Mono, efek kaca hanya di atas peta dan navbar.
+## Teknologi
+- Chart.js 4.6.3 (visualisasi, dimuat dari CDN jsDelivr dengan cadangan lokal di `lib/`)
+- MapLibre GL JS (peta interaktif)
+- HTML + CSS + JavaScript
+- Python, pandas dan shapely (pengolahan data, `scripts/prep_data.py`)
+- Vercel (deployment)
 
-## Data
-- Sumber: NASA FIRMS, VIIRS S-NPP 375 m, Indonesia 2024
-  (`https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2024/viirs-snpp_2024_Indonesia.csv`)
-- Pembersihan:
-  - Hanya `type = 0` (api vegetasi). Gunung api, sumber panas industri, dan lepas pantai dibuang.
-  - Hanya `confidence` nominal/tinggi. Keyakinan rendah dibuang.
-  - Data mentah 104.186 baris, setelah dibersihkan tersisa 83.272 titik.
-- Provinsi ditentukan dengan spatial join (point-in-polygon) ke batas 34 provinsi BAKOSURTANAL
-  (https://github.com/ans-4175/peta-indonesia-geojson).
-- Peta dasar: [OpenFreeMap](https://openfreemap.org) (gratis, tanpa API key), data © OpenStreetMap contributors.
-- `acq_time` dari UTC dikonversi ke WIB (+7 jam).
+## Anggota
+Kelompok KPK (Kadang Pekerja Keras)
+- Arief Bagas Nugraha (103012300114)
+- Aziz Syanjaya (103012300300)
+- Brian Julio Arsibald (103012300388)
+- Muhammad Zainul Alif (103012300481)
+
+---
+
+## Informasi Tambahan
+
+### Alur halaman
+Halaman disusun sebagai cerita dengan bahasa sehari-hari supaya mudah dibaca orang awam. Setiap bagian dibuka dengan pertanyaan, lalu langsung dijawab dengan angka yang berubah otomatis mengikuti filter.
+1. **Ringkasan**: judul berisi jawaban utama, 4 angka kunci, filter, dan peta besar
+2. **Kapan api paling banyak muncul?** Grafik harian, grafik per bulan, kalender titik panas
+3. **Di mana api paling banyak?** Balapan 10 provinsi teratas dan doughnut per pulau
+4. **Seberapa besar apinya?** Ukuran api (FRP), porsi deteksi malam, penjelasan FRP
+5. **Tentang data**: arti titik panas, sumber data, data yang dibuang, anggota kelompok
+
+### Pengolahan data
+- Hanya `type = 0` (api vegetasi). Gunung api, sumber panas industri, dan titik lepas pantai dibuang
+- Hanya `confidence` nominal atau tinggi. Keyakinan rendah dibuang
+- Provinsi ditentukan dengan spatial join (point-in-polygon) ke batas 34 provinsi
+- `acq_time` dari UTC dikonversi ke WIB (+7 jam)
+- Satu titik panas adalah satu deteksi panas dari satelit, bukan satu kejadian kebakaran
 
 Untuk mengolah ulang data (misalnya tahun lain):
 ```
@@ -64,29 +70,33 @@ pip install pandas shapely
 python scripts/prep_data.py viirs-snpp_2024_Indonesia.csv indonesia-prov.geojson data
 ```
 
-## Menjalankan di komputer sendiri
-Halaman ini memuat file JSON, jadi tidak bisa dibuka dengan klik dua kali `index.html`. Jalankan server lokal dulu:
-```
-python -m http.server 8000
-```
-Lalu buka http://localhost:8000. Cara lain: pakai ekstensi **Live Server** di VS Code.
+### Materi kuliah yang dipakai
+| Materi | Dipakai sebagai |
+|---|---|
+| Minggu 5, Visualisasi 3D | Peta kolom 3D |
+| Minggu 6, Time Series | Grafik harian, moving average 7 hari, calendar heatmap |
+| Minggu 10, Geospasial | Peta titik, heatmap kepadatan, choropleth, animasi spatio-temporal |
+| Minggu 12, Interaktif | Tooltip, filter dropdown, toggle legend, klik untuk memfilter |
+| Minggu 13, Animasi | Entrance Chart.js, count-up, fade-in, animasi tersinkron, bar chart race |
+| Minggu 14, Web | HTML + Chart.js, deploy ke Vercel |
 
-## Deploy ke Vercel
-**Cara 1: lewat GitHub (disarankan)**
-1. Upload folder `karhutla-dashboard` ke repository GitHub baru.
-2. Masuk ke vercel.com, pilih **Add New → Project**, lalu import repository tadi.
-3. Framework Preset: **Other**. Build command dan output directory dikosongkan.
-4. Klik **Deploy**. Situs akan tersedia di `https://<nama-project>.vercel.app`.
-
-**Cara 2: lewat terminal**
+### Struktur folder
 ```
-npm i -g vercel
-cd karhutla-dashboard
-vercel --prod
+karhutla-dashboard/
+├── index.html            halaman utama
+├── style.css             tampilan
+├── app.js                logika chart, filter, peta, kalender, balapan, animasi
+├── README.md
+├── data/
+│   ├── hotspots.js       83.272 titik panas yang sudah dibersihkan
+│   └── provinsi.js       batas 34 provinsi (disederhanakan)
+├── lib/                  salinan lokal Chart.js dan MapLibre GL
+├── fonts/                Geist dan Geist Mono
+└── scripts/prep_data.py  skrip Python pengolah CSV mentah
 ```
 
-## Kelompok KPK (Kadang Pekerja Keras)
-- Arief Bagas Nugraha — 103012300114
-- Aziz Syanjaya — 103012300300
-- Brian Julio Arsibald — 103012300388
-- Muhammad Zainul Alif — 103012300481
+### Deployment
+Repository ini terhubung ke Vercel (project `karhutla-kpk`, preset Other, tanpa build command). Setiap push ke branch `main` otomatis ter-deploy ke https://karhutla-kpk.vercel.app.
+
+### Desain
+Gaya terang dan bercerita: kartu putih membulat, navigasi pill dengan indikator yang meluncur, dan navbar kaca. Prinsip dari skill [unslop](https://github.com/heydamir/unslop) oleh Damir Sokolovsky (CC BY 4.0) dipakai sebagai panduan: satu warna aksen oranye bara hanya untuk hal terpenting, serta font Geist dan Geist Mono.
