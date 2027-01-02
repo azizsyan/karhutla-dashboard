@@ -192,8 +192,7 @@
   function renderStory(tot, pk, mCnt, pm, provCnt, ranked, provSum) {
     const months = []; for (let m = state.m0; m <= state.m1; m++) months.push(m);
     // Lede + bar porsi
-    const share = $('share');
-    if (!tot) { $('hero-lede').textContent = 'Tidak ada titik panas untuk kombinasi filter ini. Coba longgarkan filternya.'; share.hidden = true; }
+    if (!tot) { $('hero-lede').textContent = 'Tidak ada titik panas untuk kombinasi filter ini. Coba longgarkan filternya.'; }
     else {
       const k = Math.min(3, months.length);
       const top = months.slice().sort((a, b) => mCnt[b] - mCnt[a]).slice(0, k).sort((a, b) => a - b);
@@ -207,9 +206,6 @@
         ? `${PROV[state.prov]} menyumbang <strong>${pct(provCnt[state.prov], provSum)}</strong> titik panas nasional.`
         : `Provinsi dengan titik terbanyak adalah <strong>${PROV[ranked[0]]}</strong>.`;
       $('hero-lede').innerHTML = lede;
-      share.hidden = months.length < 3;
-      $('share-fill').style.width = (100 * topSum / tot).toFixed(1) + '%';
-      $('share-label').textContent = `${top.map(m => BLN[m]).join(', ')} · ${pct(topSum, tot)}`;
     }
 
     // 01 Kapan
@@ -308,11 +304,6 @@
     window.addEventListener('resize', () => moveIndicator(box, ind, links.find(a => a.classList.contains('active'))));
     document.fonts && document.fonts.ready.then(() => setActive('ringkasan'));
     setActive('ringkasan');
-    $('scope').onclick = () => {
-      $('filters').open = true;
-      document.getElementById('ringkasan').scrollIntoView({ behavior: 'smooth' });
-      setTimeout(() => $('f-prov').focus({ preventScroll: true }), 500);
-    };
   }
   function initReveal() {
     const els = document.querySelectorAll('.block .block-head, .block .card');
