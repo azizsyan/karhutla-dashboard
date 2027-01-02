@@ -43,7 +43,14 @@ rows = {
 }
 meta = {'year': 2024, 'provinces': names, 'source': 'NASA FIRMS VIIRS S-NPP 375m, Indonesia 2024',
         'raw_rows': raw_n, 'kept_rows': len(d), 'dropped_offshore': int(unassigned)}
-json.dump({'meta': meta, **rows}, open(out + '/hotspots.json', 'w'), separators=(',', ':'))
+def write_js(path, var, obj, note):
+    with open(path, 'w') as f:
+        f.write(f'/* {note} Dibuat oleh scripts/prep_data.py */\nwindow.{var} = ')
+        json.dump(obj, f, separators=(',', ':'))
+        f.write(';\n')
+
+# Data disimpan sebagai file .js supaya index.html bisa dibuka langsung tanpa server
+write_js(out + '/hotspots.js', 'KARHUTLA_HOTSPOTS', {'meta': meta, **rows}, 'Titik panas Karhutla Indonesia 2024, NASA FIRMS VIIRS S-NPP (sudah dibersihkan).')
 # simplified province geojson
 feats = []
 for i, (pg, n) in enumerate(zip(polys, names)):
@@ -53,6 +60,6 @@ for i, (pg, n) in enumerate(zip(polys, names)):
         return [rnd(x) for x in c] if isinstance(c[0], (list, tuple)) else [round(c[0], 3), round(c[1], 3)]
     gj['coordinates'] = rnd(gj['coordinates'])
     feats.append({'type': 'Feature', 'id': i, 'properties': {'id': i, 'name': n}, 'geometry': gj})
-json.dump({'type': 'FeatureCollection', 'features': feats}, open(out + '/provinsi.geojson', 'w'), separators=(',', ':'))
+write_js(out + '/provinsi.js', 'KARHUTLA_PROVINSI', {'type': 'FeatureCollection', 'features': feats}, 'Batas 34 provinsi Indonesia (BAKOSURTANAL, disederhanakan).')
 print(meta | {'provinces': len(names)})
 print(d.groupby('prov').size().sort_values(ascending=False).head(8).rename(index=dict(enumerate(names))))

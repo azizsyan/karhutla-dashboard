@@ -16,6 +16,16 @@
   const SANS = '"Geist", system-ui, -apple-system, sans-serif';
   const INDO = [[94.5, -11.5], [141.5, 6.5]];
   const BASE_TICK = 120; // ms per hari pada kecepatan 1×
+  const ISLANDS = ['Sumatera', 'Jawa', 'Kalimantan', 'Sulawesi', 'Bali & Nusa Tenggara', 'Maluku & Papua'];
+  const ISLAND_COLORS = ['#9c3a12', '#57534d', '#e8611a', '#f4c7a1', '#c98a5a', '#d9d5ce'];
+  const islandOf = name => {
+    if (/^Kalimantan/.test(name)) return 2;
+    if (/^Sulawesi|Gorontalo/.test(name)) return 3;
+    if (/Jawa|Jakarta|Banten|Yogyakarta/.test(name)) return 1;
+    if (/Bali|Nusa Tenggara/.test(name)) return 4;
+    if (/Maluku|Papua/.test(name)) return 5;
+    return 0; // Aceh, Sumatera, Riau, Kepri, Jambi, Babel, Bengkulu, Lampung
+  };
   const ROWH = 46;
 
   const monthOfDoy = new Uint8Array(NDAYS), monthStart = [], monthEnd = [];
@@ -35,20 +45,23 @@
 
   /* ---------------- State ---------------- */
   const state = { m0: 0, m1: 11, prov: -1, conf: 'all', dn: 'all', view: 'points', day: null, playing: false, speed: 1 };
-  let D, N, P, PROV, GEO, ALLP, map, mapReady = false, timer = null;
+  let D, N, P, PROV, PROV_ISLAND, GEO, ALLP, map, mapReady = false, timer = null;
   const charts = {};
   let pre = null;   // prefix sum per provinsi per hari
   let S = null;     // agregat statis untuk filter aktif
   let lastProvCnt = [];
 
-  Promise.all([
-    fetch('data/hotspots.json').then(r => r.json()),
-    fetch('data/provinsi.geojson').then(r => r.json())
-  ]).then(([hot, geo]) => {
+  // Data dimuat dari data/hotspots.js dan data/provinsi.js (variabel global),
+  // jadi index.html tetap jalan walau dibuka langsung tanpa server.
+  new Promise((ok, fail) => {
+    const hot = window.KARHUTLA_HOTSPOTS, geo = window.KARHUTLA_PROVINSI;
+    hot && geo ? ok([hot, geo]) : fail(new Error('file data/hotspots.js atau data/provinsi.js tidak ditemukan'));
+  }).then(([hot, geo]) => {
     D = hot; GEO = geo; N = hot.lat.length; PROV = hot.meta.provinces; P = PROV.length;
     ALLP = Array.from({ length: P }, (_, i) => i);
+    PROV_ISLAND = PROV.map(islandOf);
     initFilters(); initNav(); initCharts(); initCalendar(); initRace(); initPlayer(); initMap(); initReveal();
-    recompute(); render(true);
+    recompute(); render(true); countUpIntro();
   }).catch(err => { $('hero-lede').textContent = 'Gagal memuat data: ' + err.message; console.error(err); });
 
   /* ---------------- Agregasi ---------------- */
@@ -142,7 +155,16 @@
       return m === pm ? C.ember : C.bar;
     });
 
+    const isl = new Array(ISLANDS.length).fill(0);
+    provCnt.forEach((c, p) => { isl[PROV_ISLAND[p]] += c; });
+    charts.island.data.datasets[0].data = isl;
+    const selIsl = state.prov >= 0 ? PROV_ISLAND[state.prov] : -1;
+    charts.island.data.datasets[0].backgroundColor = ISLAND_COLORS.map((c, k) => selIsl < 0 || k === selIsl ? c : c + '55');
+    charts.island._total = isl.reduce((a, b) => a + b, 0);
+    charts.island._isl = isl;
+
     if (full) {
+      charts.island.update();
       charts.daily.data.datasets[0].data = S.daily;
       charts.daily.data.datasets[1].data = S.daily.map((_, d) => { let t = 0, n = 0; for (let k = Math.max(0, d - 3); k <= Math.min(NDAYS - 1, d + 3); k++) { t += S.daily[k]; n++; } return t / n; });
       charts.daily.update();
@@ -158,6 +180,7 @@
     } else {
       charts.daily.draw();
       charts.month.update('none');
+      charts.island.update('none');
     }
 
     renderCalendar(de, full);
@@ -204,7 +227,9 @@
       $('ans-dimana').innerHTML = `<strong>${PROV[state.prov]}</strong> berada di peringkat ${r} dari ${P} provinsi, dengan ${fmtN(provCnt[state.prov])} titik panas atau ${pct(provCnt[state.prov], provSum)} dari total nasional.`;
     } else if (provSum) {
       const [a, b, c] = ranked;
-      $('ans-dimana').innerHTML = `<strong>${PROV[a]}</strong> paling banyak dengan ${fmtN(provCnt[a])} titik (${pct(provCnt[a], provSum)}). Bersama ${PROV[b]} dan ${PROV[c]}, tiga provinsi ini menyumbang <strong>${pct(provCnt[a] + provCnt[b] + provCnt[c], provSum)}</strong> dari seluruh titik panas.`;
+      const isl = new Array(ISLANDS.length).fill(0); provCnt.forEach((v, p) => { isl[PROV_ISLAND[p]] += v; });
+      const ti = isl.indexOf(Math.max(...isl));
+      $('ans-dimana').innerHTML = `<strong>${PROV[a]}</strong> paling banyak dengan ${fmtN(provCnt[a])} titik (${pct(provCnt[a], provSum)}). Bersama ${PROV[b]} dan ${PROV[c]}, tiga provinsi ini menyumbang <strong>${pct(provCnt[a] + provCnt[b] + provCnt[c], provSum)}</strong> dari seluruh titik panas. Dilihat per pulau, ${ISLANDS[ti]} menyumbang ${pct(isl[ti], provSum)}.`;
     } else $('ans-dimana').textContent = 'Tidak ada titik panas pada periode ini.';
 
     // 03 Seberapa besar
@@ -212,6 +237,21 @@
       const small = S.bins[0] + S.bins[1], big = S.bins[4] + S.bins[5];
       $('ans-besar').innerHTML = `Kebanyakan api tergolong kecil: <strong>${pct(small, S.tot)}</strong> titik punya kekuatan panas di bawah 10 MW. Api besar di atas 50 MW hanya ${pct(big, S.tot)}. Sebanyak ${pct(S.night, S.tot)} titik tertangkap pada malam hari, artinya api itu masih menyala saat satelit melintas dini hari.`;
     } else $('ans-besar').textContent = 'Tidak ada titik panas pada periode ini.';
+  }
+
+  /* ---------------- Count-up angka saat halaman dibuka ---------------- */
+  function countUpIntro() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const els = [$('k-total'), document.querySelector('#hero-title .num')].filter(Boolean);
+    const targets = els.map(el => parseInt(el.textContent.replace(/\D/g, ''), 10) || 0);
+    const t0 = performance.now(), dur = 1400;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+      if (state.day != null) return; // berhenti kalau animasi waktu sudah diputar
+      els.forEach((el, i) => { el.textContent = fmtN(targets[i] * e); });
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /* ---------------- Filter ---------------- */
@@ -308,6 +348,7 @@
       titleFont: { family: SANS, size: 13, weight: '500' }, bodyFont: { family: MONO, size: 12 }
     });
 
+    const legendLabels = { usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, boxHeight: 10, padding: 16, color: C.text2, font: { family: SANS, size: 13 } };
     const timeOverlay = {
       id: 'timeOverlay',
       beforeDatasetsDraw(chart) {
@@ -360,7 +401,11 @@
           x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, callback: v => dateOf(v).getUTCDate() === 1 ? BLN[dateOf(v).getUTCMonth()] : '' } },
           y: { beginAtZero: true, ticks: { maxTicksLimit: 5, callback: v => fmtN(v) } }
         },
-        plugins: { tooltip: { callbacks: { title: it => `${fmtDate(it[0].dataIndex)} ${YEAR}`, label: it => `${it.dataset.label}: ${fmtN(it.parsed.y)} titik` } } },
+        plugins: {
+          // Legend bisa diklik untuk menyembunyikan/menampilkan batang harian atau garis rata-rata
+          legend: { display: true, position: 'top', align: 'end', labels: legendLabels },
+          tooltip: { callbacks: { title: it => `${fmtDate(it[0].dataIndex)} ${YEAR}`, label: it => `${it.dataset.label}: ${fmtN(it.parsed.y)} titik` } }
+        },
         onClick: (e, els) => { if (els.length) setMonth(monthOfDoy[els[0].index]); }
       },
       plugins: [timeOverlay]
@@ -380,6 +425,33 @@
       plugins: { tooltip: { callbacks: { title: it => `FRP ${it[0].label} MW`, label: it => { const t = it.dataset.data.reduce((a, b) => a + b, 0); return `${fmtN(it.parsed.y)} titik (${pct(it.parsed.y, t)})`; } } } }
     });
     charts.frp.data.datasets[0].backgroundColor = FRP_COLORS;
+    // Doughnut: porsi titik panas per pulau besar (legend bisa diklik)
+    const donutCenter = {
+      id: 'donutCenter',
+      afterDraw(chart) {
+        const m = chart.getDatasetMeta(0).data[0]; if (!m) return;
+        const { ctx } = chart;
+        const shown = (chart._isl || []).reduce((s, v, k) => s + (chart.getDataVisibility(k) ? v : 0), 0);
+        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = C.ink; ctx.font = `500 28px ${SANS}`; ctx.fillText(fmtN(shown), m.x, m.y - 8);
+        ctx.fillStyle = C.muted; ctx.font = `13px ${SANS}`; ctx.fillText('titik panas', m.x, m.y + 18);
+        ctx.restore();
+      }
+    };
+    charts.island = new Chart($('c-island'), {
+      type: 'doughnut',
+      data: { labels: ISLANDS, datasets: [{ data: [], backgroundColor: ISLAND_COLORS, borderColor: '#fff', borderWidth: 3, hoverOffset: 8, borderRadius: 4 }] },
+      options: {
+        maintainAspectRatio: false, cutout: '66%', layout: { padding: 8 },
+        plugins: {
+          legend: { display: true, position: 'bottom', labels: Object.assign({}, legendLabels, { pointStyle: 'circle', padding: 12 }) },
+          tooltip: { callbacks: { label: it => { const t = chart_total(it.chart); return `${fmtN(it.parsed)} titik (${pct(it.parsed, t)})`; } } }
+        }
+      },
+      plugins: [donutCenter]
+    });
+    const chart_total = ch => (ch._isl || []).reduce((s, v, k) => s + (ch.getDataVisibility(k) ? v : 0), 0);
+
     charts.dn = smallBar('c-dn', BLN.map(b => b[0]), {
       scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { maxTicksLimit: 4, callback: v => v + '%' } } },
       plugins: { tooltip: { callbacks: { title: it => BULAN[it[0].dataIndex], label: it => `${fmt1(it.parsed.y)}% tertangkap malam hari` } } }

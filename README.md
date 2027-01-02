@@ -38,8 +38,8 @@ karhutla-dashboard/
 ├── lib/                Chart.js & MapLibre GL (disimpan lokal)
 ├── fonts/              Geist dan Geist Mono
 ├── data/
-│   ├── hotspots.json   83.272 titik panas yang sudah dibersihkan
-│   └── provinsi.geojson batas 34 provinsi (disederhanakan)
+│   ├── hotspots.js     83.272 titik panas yang sudah dibersihkan
+│   └── provinsi.js     batas 34 provinsi (disederhanakan)
 └── scripts/prep_data.py skrip Python untuk mengolah CSV mentah
 ```
 

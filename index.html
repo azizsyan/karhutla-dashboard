@@ -151,20 +151,26 @@
         </div>
       </div>
 
+      <div class="grid-2-1">
       <article class="card race-card">
-        <div class="card-head">
-          <div><h3>Balapan 10 provinsi teratas</h3><p class="hint">Jumlah titik panas yang terkumpul sejak awal periode. Tekan putar untuk melihat urutannya berubah, klik baris untuk memfilter</p></div>
-          <button class="btn dark" id="race-play" type="button">
-            <svg class="icon i-play" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
-            <svg class="icon i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-            <span id="race-play-label">Putar balapan</span>
-          </button>
-        </div>
-        <div class="race-wrap">
-          <div class="race-stamp" id="race-stamp" aria-hidden="true">Des</div>
-          <div class="race" id="race" role="list"></div>
-        </div>
-      </article>
+          <div class="card-head">
+            <div><h3>Balapan 10 provinsi teratas</h3><p class="hint">Jumlah titik panas yang terkumpul sejak awal periode. Tekan putar untuk melihat urutannya berubah, klik baris untuk memfilter</p></div>
+            <button class="btn dark" id="race-play" type="button">
+              <svg class="icon i-play" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+              <svg class="icon i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              <span id="race-play-label">Putar balapan</span>
+            </button>
+          </div>
+          <div class="race-wrap">
+            <div class="race-stamp" id="race-stamp" aria-hidden="true">Des</div>
+            <div class="race" id="race" role="list"></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head"><div><h3>Per pulau besar</h3><p class="hint">Porsi titik panas tiap kelompok pulau. Klik nama pulau di legenda untuk menyembunyikan atau menampilkannya</p></div></div>
+          <div class="chart-box donut"><canvas id="c-island"></canvas></div>
+        </article>
+      </div>
     </section>
 
     <!-- SEBERAPA BESAR -->
@@ -247,7 +253,12 @@
   <div class="tip" id="tip" role="tooltip" hidden></div>
 
   <script src="lib/maplibre-gl.js"></script>
-  <script src="lib/chart.umd.js"></script>
+  <!-- Chart.js dari CDN; kalau CDN tidak bisa diakses, pakai salinan lokal di lib/ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js"></script>
+  <script>window.Chart || document.write('<script src="lib/chart.umd.js"><\/script>')</script>
+  <!-- Data disimpan sebagai file .js supaya index.html bisa dibuka langsung (klik dua kali) -->
+  <script src="data/provinsi.js"></script>
+  <script src="data/hotspots.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
